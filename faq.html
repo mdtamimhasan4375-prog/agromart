@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FAQ & Help — AgroMart</title>
+<meta name="description" content="Answers about buying, selling, delivery, payments, grading and the AgroMart Quality Promise.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>">
+</head>
+<body>
+<div class="wrap page-head">
+  <div class="eyebrow">FAQ & Help</div>
+  <h1>Questions, answered plainly</h1>
+  <p>Everything farmers and buyers ask us most. Still stuck? Call the toll-free hotline <b>16247</b> any day between 7 AM and 10 PM.</p>
+</div>
+
+<section style="padding-top:36px">
+  <div class="wrap" style="max-width:860px">
+    <div class="filters">
+      <input class="grow" id="faqSearch" type="search" placeholder="🔍 Search questions…" aria-label="Search FAQ">
+    </div>
+    <div id="faqList"></div>
+    <div class="card empty" id="faqEmpty" style="display:none">
+      <div class="big">🤔</div>
+      <h3 style="margin-bottom:8px">No answer matches that search</h3>
+      <p>Try different words, or ask our team directly.</p>
+      <a class="btn" href="contact.html" style="margin-top:18px">Contact Support</a>
+    </div>
+
+    <div class="cta-band" style="margin-top:44px">
+      <div>
+        <h2 style="font-size:27px">Still need a hand?</h2>
+        <p style="color:#e2efdb">Our support team speaks Bangla and English and knows every haat we serve.</p>
+      </div>
+      <a class="btn amber" href="contact.html">Message Support</a>
+    </div>
+  </div>
+</section>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+renderChrome("faq.html");
+const FAQS = [
+  ["Buying", "How do I buy a harvest lot?", "Browse the Marketplace, open a listing, choose your quantity (each lot shows its minimum order), and add it to your cart. At checkout you give a delivery address and choose cash on delivery, mobile banking, bank transfer or trade credit. We call within 2 working hours to confirm, and delivery takes 24–72 hours anywhere in Bangladesh."],
+  ["Buying", "What does the quality grade mean?", "Grade A means uniform size, minimal damage (under 2%) and ready for retail display. Grade B is sound produce with cosmetic variation — great for processing. Premium is our top export-style grade, and Certified Organic lots come from inspected organic farms. Every lot is grade-checked again at our collection point before dispatch."],
+  ["Buying", "What if the delivered produce doesn't match its grade?", "That is covered by the AgroMart Quality Promise. Report it within 12 hours of delivery with a photo, and we either replace the lot or refund you in full — your choice. The farmer is still paid for the honest portion of the lot."],
+  ["Buying", "Is there a minimum order?", "Each listing sets its own minimum — for example 50 kg of tomatoes or 5 sacks of paddy — because farm-gate pricing works in bulk. Orders above ৳50,000 get free nationwide delivery."],
+  ["Selling", "How much does it cost to sell on AgroMart?", "Listing is free. When your lot sells, AgroMart deducts a 3% service fee that covers grading, buyer protection and payment processing. There are no monthly fees and no listing charges, ever."],
+  ["Selling", "When and how do I get paid?", "Payment reaches your bank account or mobile banking (bKash, Nagad, Rocket) within 48 hours of the buyer confirming delivery quality. You can see every sale and payout in your dashboard."],
+  ["Selling", "I don't have a smartphone. Can I still sell?", "Yes. Call 16247 and our team will create your listing over the phone, or visit any of our 42 collection points where staff will photograph, grade and list your lot with you."],
+  ["Selling", "How should I price my produce?", "Check the Market Prices page for today's haat rate in your district, then price at or slightly below it for a fast sale. Lots priced within 5% of the haat rate typically receive their first order within 48 hours."],
+  ["Delivery", "Which districts do you deliver to?", "All 64 districts. Collection points in 28 districts feed daily truck routes; remote areas are served through partner logistics with the same quality checks. Delivery is charged at cost by distance and shown before you pay."],
+  ["Delivery", "How is fresh produce kept fresh in transit?", "Vegetables and fruit travel in ventilated crates loaded the night before delivery; dairy moves in sealed cans at 4°C; fish and meat partners use insulated boxes with ice. Most lots reach the buyer within 24 hours of leaving the farm."],
+  ["Payments", "What payment methods do you accept?", "Cash on delivery, mobile banking (bKash, Nagad, Rocket), bank transfer, and AgroMart Trade Credit for approved business buyers with a trading history. Never pay a seller directly outside AgroMart — payments made outside the platform are not covered by the Quality Promise."],
+  ["Payments", "What is AgroMart Trade Credit?", "Verified hotels, grocers and processors with three months of trading history can buy now and settle weekly. Apply from your dashboard or through the sales team at sales@agromart.com.bd."],
+  ["Account", "How do I reset my password?", "Go to the Log In page and tap 'Forgot your password?'. We send a 6-digit code to your registered email; enter it with a new password and you are back in within a minute."],
+  ["Account", "Can one account both buy and sell?", "Yes. Every AgroMart account can post listings and place orders. Many of our farmers buy seeds and inputs through the same account they sell their harvest from."]
+];
+function renderFaq(){
+  const q = document.getElementById("faqSearch").value.trim().toLowerCase();
+  const list = FAQS.filter(([cat, question, answer]) =>
+    !q || (cat + " " + question + " " + answer).toLowerCase().includes(q));
+  document.getElementById("faqList").innerHTML = list.map(([cat, question, answer]) => `
+    <div class="faq-item">
+      <button class="faq-q" onclick="this.parentElement.classList.toggle('open')">
+        <span><span class="badge" style="margin-right:10px">${cat}</span>${question}</span><span>＋</span>
+      </button>
+      <div class="faq-a"><p>${answer}</p></div>
+    </div>`).join("");
+  document.getElementById("faqEmpty").style.display = list.length ? "none" : "block";
+}
+document.getElementById("faqSearch").addEventListener("input", renderFaq);
+renderFaq();
+</script>
+</body>
+</html>

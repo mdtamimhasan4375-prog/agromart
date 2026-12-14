@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contact AgroMart — Support, Sales & Collection Points</title>
+<meta name="description" content="Reach the AgroMart team for order support, bulk buying, farmer onboarding and collection point locations across Bangladesh.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>">
+</head>
+<body>
+<div class="wrap page-head">
+  <div class="eyebrow">Contact Us</div>
+  <h1>We answer like neighbours</h1>
+  <p>Order questions, bulk contracts, farmer onboarding or a quality concern — our team replies within one working day, usually much faster.</p>
+</div>
+
+<section style="padding-top:36px">
+  <div class="wrap">
+    <div class="grid c4" style="margin-bottom:40px">
+      <div class="card step"><div class="num">📞</div><h3>Hotline</h3><p class="muted"><b>16247</b><br>Every day, 7 AM – 10 PM<br>Toll-free from any operator</p></div>
+      <div class="card step"><div class="num">✉️</div><h3>Email</h3><p class="muted"><b>support@agromart.com.bd</b><br>Bulk orders: sales@agromart.com.bd</p></div>
+      <div class="card step"><div class="num">🏢</div><h3>Head Office</h3><p class="muted">AgroMart Bhaban, Karwan Bazar,<br>Dhaka 1215, Bangladesh</p></div>
+      <div class="card step"><div class="num">🕐</div><h3>Collection Points</h3><p class="muted">42 points in 28 districts<br>Open Sat–Thu, 6 AM – 8 PM</p></div>
+    </div>
+
+    <div class="grid c2" style="align-items:start">
+      <div class="card" style="padding:34px">
+        <h2 style="font-size:25px;margin-bottom:8px">Send us a message</h2>
+        <p class="muted" style="margin-bottom:24px">Tell us what you need and the right team will get back to you.</p>
+        <form onsubmit="return sendMessage(event)" novalidate>
+          <div class="form-grid">
+            <div class="field"><label for="cName">Your name</label><input id="cName" placeholder="Full name"><p class="err"></p></div>
+            <div class="field"><label for="cPhone">Mobile number</label><input id="cPhone" placeholder="01XXXXXXXXX"><p class="err"></p></div>
+          </div>
+          <div class="field"><label for="cEmail">Email address</label><input id="cEmail" type="email" placeholder="you@example.com"><p class="err"></p></div>
+          <div class="field"><label for="cTopic">Topic</label>
+            <select id="cTopic">
+              <option>Order support</option><option>Bulk / contract buying</option>
+              <option>Farmer onboarding</option><option>Quality concern</option>
+              <option>Payments</option><option>Partnership</option><option>Other</option>
+            </select></div>
+          <div class="field"><label for="cMsg">Your message</label>
+            <textarea id="cMsg" rows="5" placeholder="How can we help? Include your order number if you have one."></textarea><p class="err"></p></div>
+          <button class="btn" type="submit" style="width:100%;justify-content:center;padding:14px">Send Message</button>
+        </form>
+      </div>
+      <div>
+        <img src="images/2933243.jpg" alt="Tractor working a harvested field" style="border-radius:20px;height:300px;width:100%;object-fit:cover;box-shadow:var(--shadow);margin-bottom:22px">
+        <div class="card" style="padding:28px">
+          <h3 style="margin-bottom:16px;font-size:20px">Major collection points</h3>
+          <div id="points"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+renderChrome("contact.html");
+const user = currentUser();
+if(user){
+  document.getElementById("cName").value = user.name;
+  document.getElementById("cPhone").value = user.phone;
+  document.getElementById("cEmail").value = user.email;
+}
+const POINTS = [
+  ["Dhaka — Karwan Bazar Hub", "Wholesale intake, cold storage 800 MT"],
+  ["Rajshahi — Puthia Collection", "Mango & vegetable grading centre"],
+  ["Bogura — Mahasthangarh Point", "Potato & chilli cold-chain"],
+  ["Dinajpur — Sadar Warehouse", "Paddy, wheat & maize bulk loading"],
+  ["Sirajganj — Milk Chilling Centre", "Daily morning milk collection, 4°C"],
+  ["Khulna — Rupsha Point", "Southern region dispatch"]
+];
+document.getElementById("points").innerHTML = POINTS.map(([name, desc]) => `
+  <div style="display:flex;gap:14px;padding:13px 0;border-bottom:1px solid var(--line)">
+    <span style="font-size:20px">📍</span>
+    <div><b>${name}</b><div class="muted" style="font-size:14px">${desc}</div></div>
+  </div>`).join("");
+
+function sendMessage(e){
+  e.preventDefault();
+  const v = id => document.getElementById(id);
+  let ok = true;
+  ok = fieldError(v("cName"), v("cName").value.trim().length >= 3 ? "" : "Please enter your name.") && ok;
+  ok = fieldError(v("cPhone"), validPhone(v("cPhone").value) ? "" : "Enter a valid Bangladeshi mobile number.") && ok;
+  ok = fieldError(v("cEmail"), validEmail(v("cEmail").value.trim()) ? "" : "Enter a valid email address.") && ok;
+  ok = fieldError(v("cMsg"), v("cMsg").value.trim().length >= 20 ? "" : "Please write a little more detail (at least 20 characters).") && ok;
+  if(!ok){ toast("Please complete the highlighted fields.", "error"); return false; }
+  const msgs = store.get("contactMessages", []);
+  const ref = "MSG-" + Date.now().toString().slice(-6);
+  msgs.push({ ref, name: v("cName").value.trim(), phone: v("cPhone").value.trim(),
+    email: v("cEmail").value.trim(), topic: v("cTopic").value, message: v("cMsg").value.trim(), at: new Date().toISOString() });
+  store.set("contactMessages", msgs);
+  showModal(`
+    <div style="text-align:center">
+      <div style="font-size:54px;margin-bottom:10px">✉️</div>
+      <h2>Message received</h2>
+      <p class="muted" style="margin-bottom:22px">Thank you, ${esc(v("cName").value.trim().split(" ")[0])}. Your reference is <b>${ref}</b>.
+      Our ${esc(v("cTopic").value.toLowerCase())} team will reply to ${esc(v("cEmail").value.trim())} within one working day.</p>
+      <button class="btn" onclick="closeModal()">Done</button>
+    </div>`);
+  e.target.reset();
+  return false;
+}
+</script>
+</body>
+</html>

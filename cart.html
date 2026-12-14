@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Your Cart & Checkout — AgroMart</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>">
+</head>
+<body>
+<div class="wrap page-head">
+  <div class="eyebrow">Cart & Checkout</div>
+  <h1>Review your order</h1>
+  <p>Delivery is charged at cost by distance from each collection point. Orders above ৳50,000 ship free anywhere in Bangladesh.</p>
+</div>
+
+<section style="padding-top:34px">
+  <div class="wrap" id="cartArea"></div>
+</section>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+renderChrome("cart.html");
+const area = document.getElementById("cartArea");
+
+function totals(){
+  const lines = cart().map(l => ({...l, item: findListing(l.id)})).filter(l => l.item);
+  const subtotal = lines.reduce((s,l) => s + l.qty * l.item.price, 0);
+  const delivery = subtotal === 0 ? 0 : subtotal >= 50000 ? 0 : Math.max(350, Math.round(subtotal * 0.02));
+  return { lines, subtotal, delivery, total: subtotal + delivery };
+}
+function renderCart(){
+  const { lines, subtotal, delivery, total } = totals();
+  if(!lines.length){
+    area.innerHTML = `<div class="card empty"><div class="big">🧺</div>
+      <h3 style="margin-bottom:8px">Your cart is empty</h3>
+      <p>Fresh harvest lots are waiting on the marketplace.</p>
+      <a class="btn" href="marketplace.html" style="margin-top:18px">Browse Listings</a></div>`;
+    return;
+  }
+  const user = currentUser();
+  area.innerHTML = `
+  <div class="grid" style="grid-template-columns:1.5fr 1fr;gap:30px;align-items:start" id="cartGrid">
+    <div>
+      ${lines.map(l => `
+      <div class="card cart-row" style="margin-bottom:14px">
+        <img src="${l.item.img}" alt="${esc(l.item.title)}">
+        <div style="flex:1;min-width:180px">
+          <a href="listing.html?id=${l.item.id}" style="color:var(--ink);font-weight:700">${esc(l.item.title)}</a>
+          <div class="meta"><span>📍 ${esc(l.item.district)}</span><span>${esc(l.item.farm)}</span></div>
+          <div class="price" style="font-size:18px;margin-top:4px">${taka(l.item.price)} <small>/ ${esc(l.item.unit)}</small></div>
+        </div>
+        <span class="qty">
+          <button onclick="changeQty('${l.id}',-1)" aria-label="Decrease">−</button>
+          <input type="number" value="${l.qty}" min="${l.item.minQty}" onchange="setQty('${l.id}', this.value)" aria-label="Quantity">
+          <button onclick="changeQty('${l.id}',1)" aria-label="Increase">+</button>
+        </span>
+        <div style="text-align:right;min-width:110px">
+          <b style="font-size:18px">${taka(l.qty * l.item.price)}</b>
+          <div><button onclick="removeLine('${l.id}')" style="background:none;border:none;color:var(--red);cursor:pointer;font-weight:600;margin-top:6px">Remove</button></div>
+        </div>
+      </div>`).join("")}
+      <a href="marketplace.html">← Continue shopping</a>
+    </div>
+    <div class="card" style="padding:28px">
+      <h2 style="font-size:23px;margin-bottom:18px">Order summary</h2>
+      <div style="display:flex;justify-content:space-between;margin-bottom:10px"><span class="muted">Subtotal</span><b>${taka(subtotal)}</b></div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:10px"><span class="muted">Delivery</span><b>${delivery === 0 ? "FREE 🎉" : taka(delivery)}</b></div>
+      ${delivery > 0 ? `<p class="muted" style="font-size:13.5px;margin-bottom:10px">Add ${taka(50000 - subtotal)} more for free nationwide delivery.</p>` : ""}
+      <div style="display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:14px;margin-bottom:22px;font-size:19px"><span>Total</span><b>${taka(total)}</b></div>
+
+      <form onsubmit="return placeOrder(event)" novalidate>
+        <div class="field"><label for="coName">Full name</label>
+          <input id="coName" value="${user ? esc(user.name) : ""}" placeholder="Your name"><p class="err"></p></div>
+        <div class="field"><label for="coPhone">Mobile number</label>
+          <input id="coPhone" value="${user ? esc(user.phone) : ""}" placeholder="01XXXXXXXXX"><p class="err"></p></div>
+        <div class="field"><label for="coDistrict">Delivery district</label>
+          <select id="coDistrict">${DISTRICTS.map(d => `<option ${user && user.district===d ? "selected" : ""}>${d}</option>`).join("")}</select></div>
+        <div class="field"><label for="coAddress">Delivery address</label>
+          <textarea id="coAddress" rows="2" placeholder="Shop/house, road, area, landmark"></textarea><p class="err"></p></div>
+        <div class="field"><label for="coPay">Payment method</label>
+          <select id="coPay">
+            <option>Cash on Delivery</option><option>Mobile Banking (bKash / Nagad / Rocket)</option>
+            <option>Bank Transfer</option><option>AgroMart Trade Credit (approved buyers)</option>
+          </select></div>
+        <div class="field"><label for="coNote">Note for seller (optional)</label>
+          <input id="coNote" placeholder="e.g. Deliver before 8 AM, call on arrival"></div>
+        <button class="btn amber" type="submit" style="width:100%;justify-content:center;padding:15px;font-size:16px">✅ Place Order — ${taka(total)}</button>
+        <p class="muted" style="font-size:13px;text-align:center;margin-top:12px">🛡️ Covered by the AgroMart Quality Promise — grade mismatch means replacement or full refund.</p>
+      </form>
+    </div>
+  </div>
+  <style>@media(max-width:900px){#cartGrid{grid-template-columns:1fr !important}}</style>`;
+}
+function stepFor(item){ return item.minQty >= 100 ? 50 : item.minQty >= 20 ? 10 : 1; }
+function changeQty(id, dir){
+  const c = cart(); const line = c.find(l => l.id === id); const item = findListing(id);
+  if(!line || !item) return;
+  line.qty = Math.max(item.minQty, Math.min(item.stock, line.qty + dir * stepFor(item)));
+  saveCart(c); renderCart();
+}
+function setQty(id, value){
+  const c = cart(); const line = c.find(l => l.id === id); const item = findListing(id);
+  if(!line || !item) return;
+  let qty = parseInt(value) || item.minQty;
+  if(qty < item.minQty){ toast(`Minimum order for this lot is ${item.minQty} ${item.unit}.`, "error"); qty = item.minQty; }
+  if(qty > item.stock){ toast(`Only ${item.stock.toLocaleString()} ${item.unit} available.`, "error"); qty = item.stock; }
+  line.qty = qty; saveCart(c); renderCart();
+}
+function removeLine(id){
+  saveCart(cart().filter(l => l.id !== id));
+  toast("Removed from your cart."); renderCart();
+}
+function placeOrder(e){
+  e.preventDefault();
+  const v = id => document.getElementById(id);
+  let ok = true;
+  ok = fieldError(v("coName"), v("coName").value.trim().length >= 3 ? "" : "Please enter your full name.") && ok;
+  ok = fieldError(v("coPhone"), validPhone(v("coPhone").value) ? "" : "Enter a valid Bangladeshi mobile number (01XXXXXXXXX).") && ok;
+  ok = fieldError(v("coAddress"), v("coAddress").value.trim().length >= 12 ? "" : "Please give a fuller delivery address.") && ok;
+  if(!ok){ toast("Please complete the highlighted fields.", "error"); return false; }
+  if(!requireLogin("cart.html")) return false;
+
+  const { lines, subtotal, delivery, total } = totals();
+  const order = {
+    id: "AM" + Date.now().toString().slice(-8),
+    at: new Date().toISOString(), status: "Confirmed — preparing at collection point",
+    items: lines.map(l => ({ id: l.id, title: l.item.title, qty: l.qty, unit: l.item.unit, price: l.item.price, img: l.item.img, district: l.item.district })),
+    subtotal, delivery, total,
+    name: v("coName").value.trim(), phone: v("coPhone").value.trim(),
+    district: v("coDistrict").value, address: v("coAddress").value.trim(),
+    payment: v("coPay").value, note: v("coNote").value.trim(), buyer: session()
+  };
+  const orders = store.get("orders", []); orders.unshift(order); store.set("orders", orders);
+  saveCart([]);
+  showModal(`
+    <div style="text-align:center">
+      <div style="font-size:54px;margin-bottom:10px">✅</div>
+      <h2>Order confirmed!</h2>
+      <p class="muted" style="margin-bottom:8px">Order <b>${order.id}</b> · Total <b>${taka(order.total)}</b> · ${esc(order.payment)}</p>
+      <p class="muted" style="margin-bottom:22px">Our team will call ${esc(order.phone)} within 2 working hours to confirm delivery to ${esc(order.district)}. Expected arrival: 24–72 hours.</p>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+        <a class="btn" href="dashboard.html?tab=orders">Track My Order</a>
+        <a class="btn ghost" href="marketplace.html">Continue Shopping</a>
+      </div>
+    </div>`);
+  renderCart();
+  return false;
+}
+renderCart();
+</script>
+</body>
+</html>

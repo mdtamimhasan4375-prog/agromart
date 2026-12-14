@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Listing — AgroMart</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>">
+</head>
+<body>
+<section style="padding-top:44px">
+  <div class="wrap">
+    <p style="margin-bottom:22px"><a href="marketplace.html">← Back to Marketplace</a></p>
+    <div id="detail"></div>
+  </div>
+</section>
+
+<section style="background:var(--surface2)">
+  <div class="wrap">
+    <div class="sec-head"><div class="eyebrow">Keep Browsing</div><h2>Similar lots you may need</h2></div>
+    <div class="grid c4" id="related"></div>
+  </div>
+</section>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+renderChrome("marketplace.html");
+const id = new URLSearchParams(location.search).get("id");
+const l = findListing(id);
+const box = document.getElementById("detail");
+
+if(!l){
+  box.innerHTML = `<div class="card empty"><div class="big">🌾</div>
+    <h3 style="margin-bottom:8px">This listing is no longer available</h3>
+    <p>The lot may have sold out. Fresh harvests are listed every morning.</p>
+    <a class="btn" href="marketplace.html" style="margin-top:18px">Browse Live Listings</a></div>`;
+  document.getElementById("related").innerHTML = allListings().slice(0,4).map(listingCard).join("");
+} else {
+  document.title = l.title + " — AgroMart";
+  const wished = wishlist().includes(l.id);
+  box.innerHTML = `
+  <div class="detail">
+    <div>
+      <img class="main-img" src="${l.img}" alt="${esc(l.title)}">
+      <div class="card" style="padding:24px;margin-top:22px">
+        <h3 style="margin-bottom:10px">About this lot</h3>
+        <p class="muted">${esc(l.desc)}</p>
+        <div class="spec">
+          <div><small>Quality Grade</small><b>${esc(l.grade)}</b></div>
+          <div><small>Harvest / Status</small><b>${esc(l.harvest)}</b></div>
+          <div><small>Available Stock</small><b>${l.stock.toLocaleString()} ${esc(l.unit)}</b></div>
+          <div><small>Minimum Order</small><b>${l.minQty} ${esc(l.unit)}</b></div>
+          <div><small>Collection Point</small><b>${esc(l.district)}</b></div>
+          <div><small>Delivery</small><b>24–72 hours, nationwide</b></div>
+        </div>
+        <p class="muted" style="font-size:14px">🛡️ AgroMart Quality Promise: if the delivered lot does not match its grade, we replace it or refund you in full.</p>
+      </div>
+    </div>
+    <div>
+      <div class="meta" style="margin-bottom:10px">
+        <span class="badge ${l.organic ? "green" : ""}">${l.organic ? "Certified Organic" : esc(l.grade)}</span>
+        <span>📍 ${esc(l.district)}</span><span>${esc(catName(l.cat))}</span>
+      </div>
+      <h1 style="font-size:34px;margin-bottom:12px">${esc(l.title)}</h1>
+      <div class="meta" style="margin-bottom:18px">
+        <span class="stars">★ ${l.rating}</span>
+        <span>${l.sold.toLocaleString()} ${esc(l.unit)} sold</span>
+        <span>🌾 ${esc(l.farm)}</span>
+      </div>
+      <div class="price" style="font-size:36px">${taka(l.price)} <small>/ ${esc(l.unit)}</small></div>
+      <p class="muted" style="margin:8px 0 24px">Farm-gate price. Delivery charged at cost by distance — shown clearly before you pay.</p>
+
+      <div class="card" style="padding:24px;margin-bottom:20px">
+        <label for="qty">Quantity (${esc(l.unit)})</label>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <span class="qty">
+            <button type="button" onclick="stepQty(-1)" aria-label="Decrease">−</button>
+            <input id="qty" type="number" value="${l.minQty}" min="${l.minQty}" max="${l.stock}" oninput="updateTotal()">
+            <button type="button" onclick="stepQty(1)" aria-label="Increase">+</button>
+          </span>
+          <b id="total" style="font-size:19px"></b>
+        </div>
+        <p class="err" id="qtyErr"></p>
+        <div style="display:flex;gap:12px;margin-top:20px;flex-wrap:wrap">
+          <button class="btn" style="flex:1" onclick="buyNow()">🛒 Add to Cart</button>
+          <button class="btn ghost" onclick="toggleWish('${l.id}', this); this.textContent = wishlist().includes('${l.id}') ? '♥ Saved' : '♡ Save'">${wished ? "♥ Saved" : "♡ Save"}</button>
+        </div>
+        <button class="btn amber" style="width:100%;margin-top:12px" onclick="buyNow(true)">Buy Now — Go to Checkout</button>
+      </div>
+
+      <div class="card" style="padding:24px">
+        <h3 style="margin-bottom:6px">Seller: ${esc(l.seller)}</h3>
+        <p class="muted" style="margin-bottom:16px">${esc(l.farm)} · ${esc(l.district)} · Verified seller ✓ · Typically replies within 2 hours</p>
+        <form onsubmit="return sendEnquiry(event)">
+          <div class="field">
+            <label for="enq">Ask the seller a question</label>
+            <textarea id="enq" rows="3" placeholder="e.g. Can you deliver 500 kg to Chattogram by Thursday?"></textarea>
+            <p class="err"></p>
+          </div>
+          <button class="btn ghost small" type="submit">Send Enquiry</button>
+        </form>
+      </div>
+    </div>
+  </div>`;
+
+  window.stepQty = function(dir){
+    const input = document.getElementById("qty");
+    const step = l.minQty >= 100 ? 50 : l.minQty >= 20 ? 10 : 1;
+    input.value = Math.max(l.minQty, Math.min(l.stock, (parseInt(input.value) || l.minQty) + dir * step));
+    updateTotal();
+  };
+  window.updateTotal = function(){
+    const input = document.getElementById("qty");
+    const qty = parseInt(input.value) || 0;
+    const err = document.getElementById("qtyErr");
+    let msg = "";
+    if(qty < l.minQty) msg = `Minimum order is ${l.minQty} ${l.unit}.`;
+    else if(qty > l.stock) msg = `Only ${l.stock.toLocaleString()} ${l.unit} available in this lot.`;
+    err.textContent = msg; err.style.display = msg ? "block" : "none";
+    document.getElementById("total").textContent = msg ? "" : "Total: " + taka(qty * l.price);
+    return !msg;
+  };
+  window.buyNow = function(checkout){
+    if(!updateTotal()){ toast("Please fix the quantity first.", "error"); return; }
+    addToCart(l.id, parseInt(document.getElementById("qty").value));
+    if(checkout) setTimeout(() => location.href = "cart.html", 500);
+  };
+  window.sendEnquiry = function(e){
+    e.preventDefault();
+    const input = document.getElementById("enq");
+    if(input.value.trim().length < 10){
+      fieldError(input, "Please write a little more detail (at least 10 characters).");
+      return false;
+    }
+    fieldError(input, "");
+    if(!requireLogin("listing.html?id=" + l.id)) return false;
+    const enquiries = store.get("enquiries", []);
+    enquiries.push({ listingId: l.id, seller: l.seller, message: input.value.trim(), at: new Date().toISOString(), from: session() });
+    store.set("enquiries", enquiries);
+    input.value = "";
+    toast(`Enquiry sent to ${l.seller}. Replies usually arrive within 2 hours. ✉️`);
+    return false;
+  };
+  updateTotal();
+
+  const related = allListings().filter(x => x.id !== l.id && x.cat === l.cat)
+    .concat(allListings().filter(x => x.id !== l.id && x.cat !== l.cat)).slice(0,4);
+  document.getElementById("related").innerHTML = related.map(listingCard).join("");
+}
+</script>
+</body>
+</html>

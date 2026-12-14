@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reset Your Password — AgroMart</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>">
+</head>
+<body>
+<div class="wrap auth-wrap">
+  <div class="card auth-card">
+    <div style="font-size:42px;margin-bottom:8px">🔑</div>
+    <h1>Reset your password</h1>
+    <p class="muted" style="margin-bottom:26px">Enter the email you registered with and we will send you a 6-digit reset code.</p>
+
+    <form id="step1" onsubmit="return sendCode(event)" novalidate>
+      <div class="field">
+        <label for="email">Email address</label>
+        <input id="email" type="email" placeholder="you@example.com" autocomplete="email">
+        <p class="err"></p>
+      </div>
+      <button class="btn" type="submit" style="width:100%;justify-content:center;padding:14px">Send Reset Code</button>
+    </form>
+
+    <form id="step2" onsubmit="return resetPw(event)" novalidate style="display:none">
+      <div class="card" style="padding:16px;background:var(--surface2);margin-bottom:20px" id="codeNotice"></div>
+      <div class="field">
+        <label for="code">6-digit reset code</label>
+        <input id="code" inputmode="numeric" maxlength="6" placeholder="••••••" style="letter-spacing:.4em;font-size:19px;text-align:center">
+        <p class="err"></p>
+      </div>
+      <div class="field">
+        <label for="newPw">New password</label>
+        <input id="newPw" type="password" placeholder="At least 8 characters" autocomplete="new-password">
+        <p class="err"></p>
+      </div>
+      <div class="field">
+        <label for="confirmPw">Confirm new password</label>
+        <input id="confirmPw" type="password" placeholder="Repeat new password" autocomplete="new-password">
+        <p class="err"></p>
+      </div>
+      <button class="btn" type="submit" style="width:100%;justify-content:center;padding:14px">Set New Password</button>
+      <p style="text-align:center;margin-top:16px"><a href="#" onclick="return backToStep1()">Use a different email</a></p>
+    </form>
+
+    <p class="muted" style="text-align:center;margin-top:22px">Remembered it? <a href="login.html"><b>Back to log in</b></a></p>
+  </div>
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+renderChrome("login.html");
+let resetEmail = "", resetCode = "";
+function sendCode(e){
+  e.preventDefault();
+  const email = document.getElementById("email");
+  const value = email.value.trim().toLowerCase();
+  if(!validEmail(value)){ fieldError(email, "Enter a valid email address."); return false; }
+  fieldError(email, "");
+  if(!users().some(u => u.email === value)){
+    toast("No AgroMart account uses that email. Check the address or sign up.", "error");
+    return false;
+  }
+  resetEmail = value;
+  resetCode = String(Math.floor(100000 + Math.random() * 900000));
+  document.getElementById("step1").style.display = "none";
+  document.getElementById("step2").style.display = "block";
+  document.getElementById("codeNotice").innerHTML =
+    `📩 A reset code was sent to <b>${esc(value)}</b>. For this device, your code is <b style="font-size:19px;letter-spacing:.2em">${resetCode}</b> — it expires in 15 minutes.`;
+  toast("Reset code sent. Check your inbox. 📩");
+  return false;
+}
+function backToStep1(){
+  document.getElementById("step1").style.display = "block";
+  document.getElementById("step2").style.display = "none";
+  return false;
+}
+async function resetPw(e){
+  e.preventDefault();
+  const v = id => document.getElementById(id);
+  let ok = true;
+  ok = fieldError(v("code"), v("code").value.trim() === resetCode ? "" : "That code does not match. Please check and try again.") && ok;
+  ok = fieldError(v("newPw"), v("newPw").value.length >= 8 ? "" : "Password must be at least 8 characters.") && ok;
+  ok = fieldError(v("confirmPw"), v("confirmPw").value === v("newPw").value ? "" : "Passwords do not match.") && ok;
+  if(!ok) return false;
+  const list = users();
+  const user = list.find(u => u.email === resetEmail);
+  user.salt = Math.random().toString(36).slice(2, 12);
+  user.pw = await hashPw(v("newPw").value, user.salt);
+  store.set("users", list);
+  showModal(`
+    <div style="text-align:center">
+      <div style="font-size:54px;margin-bottom:10px">✅</div>
+      <h2>Password updated</h2>
+      <p class="muted" style="margin-bottom:22px">Your AgroMart password has been reset. Log in with your new password to continue trading.</p>
+      <a class="btn" href="login.html">Go to Log In</a>
+    </div>`);
+  return false;
+}
+</script>
+</body>
+</html>

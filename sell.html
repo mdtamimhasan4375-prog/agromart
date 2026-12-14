@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sell on AgroMart — List Your Harvest Free</title>
+<meta name="description" content="Post your crop, produce, inputs or machinery service on AgroMart and reach buyers in all 64 districts of Bangladesh. Listing is free.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>">
+</head>
+<body>
+<div class="wrap page-head">
+  <div class="eyebrow">Sell on AgroMart</div>
+  <h1>List your harvest in five minutes</h1>
+  <p>Listing is completely free. You set the farm-gate price, buyers order in bulk, and AgroMart arranges collection and delivery. A 3% service fee applies only when your lot sells.</p>
+</div>
+
+<section style="padding-top:36px">
+  <div class="wrap">
+    <div class="grid c3" style="margin-bottom:40px">
+      <div class="card step"><div class="num">📸</div><h3>Honest grading sells faster</h3><p class="muted">Grade A lots with clear details sell 2.4× faster than ungraded listings. Mention moisture, size and packing.</p></div>
+      <div class="card step"><div class="num">💰</div><h3>Price with the haat</h3><p class="muted">Check <a href="prices.html">today's market prices</a> before setting yours. Lots priced within 5% of haat rate move first.</p></div>
+      <div class="card step"><div class="num">🏦</div><h3>Payment in 48 hours</h3><p class="muted">Once the buyer confirms quality on delivery, payment reaches your bank or mobile banking within two working days.</p></div>
+    </div>
+
+    <div class="card wide-card">
+      <h2 style="font-size:26px;margin-bottom:6px">Post a new listing</h2>
+      <p class="muted" style="margin-bottom:26px" id="sellHint">Fill in your lot details below. It goes live on the marketplace immediately.</p>
+      <form id="sellForm" onsubmit="return postListing(event)" novalidate>
+        <div class="field">
+          <label for="title">Listing title</label>
+          <input id="title" placeholder="e.g. BRRI Dhan-28 Paddy — Sun-Dried, 200 Sacks Ready">
+          <p class="err"></p>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="cat">Category</label>
+            <select id="cat"></select>
+          </div>
+          <div class="field">
+            <label for="district">District (collection point)</label>
+            <select id="district"></select>
+          </div>
+          <div class="field">
+            <label for="price">Your price (৳)</label>
+            <input id="price" type="number" min="1" placeholder="e.g. 1150">
+            <p class="err"></p>
+          </div>
+          <div class="field">
+            <label for="unit">Price unit</label>
+            <select id="unit">
+              <option>kg</option><option>40 kg sack</option><option>25 kg bag</option>
+              <option>litre</option><option>piece</option><option>bunch (kandi lot)</option>
+              <option>bigha</option><option>head</option><option>pickup load</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="stock">Available quantity</label>
+            <input id="stock" type="number" min="1" placeholder="e.g. 400">
+            <p class="err"></p>
+          </div>
+          <div class="field">
+            <label for="minQty">Minimum order quantity</label>
+            <input id="minQty" type="number" min="1" placeholder="e.g. 10">
+            <p class="err"></p>
+          </div>
+          <div class="field">
+            <label for="grade">Quality grade</label>
+            <select id="grade"><option>Grade A</option><option>Grade B</option><option>Premium</option><option>Certified Organic</option><option>Service</option></select>
+          </div>
+          <div class="field">
+            <label for="photo">Cover photo</label>
+            <select id="photo" onchange="previewPhoto()">
+              <option value="images/247599.jpg">Rice terraces</option>
+              <option value="images/1656663.jpg">Vegetable stall</option>
+              <option value="images/1327838.jpg">Tomatoes</option>
+              <option value="images/2286776.jpg">Potatoes</option>
+              <option value="images/918643.jpg">Mangoes</option>
+              <option value="images/547264.jpg">Sweet corn</option>
+              <option value="images/326082.jpg">Wheat field</option>
+              <option value="images/2933243.jpg">Tractor</option>
+              <option value="images/457447.jpg">Dairy cattle</option>
+              <option value="images/248412.jpg">Fresh milk</option>
+              <option value="images/2252584.jpg">Chillies & peppers</option>
+              <option value="images/708777.jpg">Grapes</option>
+              <option value="images/1301856.jpg">Soil & compost</option>
+              <option value="images/1595104.jpg">Combine harvester</option>
+            </select>
+          </div>
+        </div>
+        <img id="photoPreview" src="images/247599.jpg" alt="Listing cover preview" style="height:210px;width:100%;object-fit:cover;border-radius:14px;margin-bottom:18px">
+        <div class="field">
+          <label for="harvest">Harvest / availability note</label>
+          <input id="harvest" placeholder="e.g. Harvested 10 Dec, moisture below 14%, ready for loading">
+          <p class="err"></p>
+        </div>
+        <div class="field">
+          <label for="desc">Description for buyers</label>
+          <textarea id="desc" rows="4" placeholder="Variety, grading, packing, loading help, delivery areas — the more detail, the faster it sells."></textarea>
+          <p class="err"></p>
+        </div>
+        <label style="display:flex;gap:10px;align-items:center;margin-bottom:22px">
+          <input type="checkbox" id="organic" style="width:auto"> This lot is certified organic
+        </label>
+        <button class="btn" type="submit" style="width:100%;justify-content:center;padding:15px">🌾 Publish Listing</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+renderChrome("sell.html");
+const user = currentUser();
+if(!user){
+  document.getElementById("sellHint").innerHTML =
+    'You can prepare your listing now — we will ask you to <a href="login.html?next=sell.html">log in</a> before it goes live, so buyers know who they are trading with.';
+}
+document.getElementById("cat").innerHTML = CATEGORIES.map(c => `<option value="${c.id}">${c.icon} ${c.name}</option>`).join("");
+document.getElementById("district").innerHTML = DISTRICTS.map(d => `<option ${user && user.district===d ? "selected" : ""}>${d}</option>`).join("");
+
+function previewPhoto(){
+  document.getElementById("photoPreview").src = document.getElementById("photo").value;
+}
+function postListing(e){
+  e.preventDefault();
+  const v = id => document.getElementById(id);
+  let ok = true;
+  ok = fieldError(v("title"), v("title").value.trim().length >= 12 ? "" : "Give your lot a clear title (at least 12 characters).") && ok;
+  ok = fieldError(v("price"), Number(v("price").value) > 0 ? "" : "Enter your price in taka.") && ok;
+  ok = fieldError(v("stock"), Number(v("stock").value) > 0 ? "" : "How much quantity is available?") && ok;
+  const minQty = Number(v("minQty").value), stock = Number(v("stock").value);
+  ok = fieldError(v("minQty"), minQty > 0 && minQty <= stock ? "" : "Minimum order must be between 1 and your available quantity.") && ok;
+  ok = fieldError(v("harvest"), v("harvest").value.trim().length >= 6 ? "" : "Add a short harvest or availability note.") && ok;
+  ok = fieldError(v("desc"), v("desc").value.trim().length >= 40 ? "" : "Buyers need a little more detail (at least 40 characters).") && ok;
+  if(!ok){ toast("Please complete the highlighted fields.", "error"); return false; }
+  if(!requireLogin("sell.html")) return false;
+
+  const me = currentUser();
+  const listing = {
+    id: "my-" + Date.now().toString(36),
+    title: v("title").value.trim(), cat: v("cat").value,
+    price: Number(v("price").value), unit: v("unit").value,
+    minQty, stock, district: v("district").value,
+    farm: me.name + "'s Farm", seller: me.name,
+    grade: v("grade").value, harvest: v("harvest").value.trim(),
+    img: v("photo").value, rating: 5.0, sold: 0,
+    organic: v("organic").checked, desc: v("desc").value.trim(), mine: true
+  };
+  const mine = store.get("myListings", []);
+  mine.unshift(listing); store.set("myListings", mine);
+  showModal(`
+    <div style="text-align:center">
+      <div style="font-size:54px;margin-bottom:10px">🎉</div>
+      <h2>Your listing is live!</h2>
+      <p class="muted" style="margin-bottom:22px">“${esc(listing.title)}” is now on the AgroMart marketplace at ${taka(listing.price)}/${esc(listing.unit)}. Buyers across Bangladesh can order it right away.</p>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+        <a class="btn" href="listing.html?id=${listing.id}">View My Listing</a>
+        <a class="btn ghost" href="dashboard.html?tab=listings">Go to Dashboard</a>
+      </div>
+    </div>`);
+  e.target.reset(); previewPhoto();
+  return false;
+}
+</script>
+</body>
+</html>

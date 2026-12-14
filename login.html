@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Log In — AgroMart</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>">
+</head>
+<body>
+<div class="wrap auth-wrap">
+  <div class="card auth-card">
+    <div style="font-size:42px;margin-bottom:8px">🌿</div>
+    <h1>Welcome back</h1>
+    <p class="muted" style="margin-bottom:26px">Log in to manage your orders, listings and price alerts.</p>
+    <form onsubmit="return doLogin(event)" novalidate>
+      <div class="field">
+        <label for="email">Email address</label>
+        <input id="email" type="email" placeholder="you@example.com" autocomplete="email">
+        <p class="err"></p>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <div style="display:flex;gap:8px">
+          <input id="password" type="password" placeholder="Your password" autocomplete="current-password">
+          <button type="button" class="btn ghost small" onclick="togglePw()" id="pwToggle">Show</button>
+        </div>
+        <p class="err"></p>
+      </div>
+      <div style="text-align:right;margin-bottom:18px"><a href="forgot.html">Forgot your password?</a></div>
+      <button class="btn" type="submit" style="width:100%;justify-content:center;padding:14px" id="loginBtn">Log In</button>
+    </form>
+    <p class="muted" style="text-align:center;margin-top:22px">New to AgroMart? <a href="signup.html"><b>Create a free account</b></a></p>
+  </div>
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+renderChrome("login.html");
+if(currentUser()) location.href = "dashboard.html";
+function togglePw(){
+  const p = document.getElementById("password");
+  p.type = p.type === "password" ? "text" : "password";
+  document.getElementById("pwToggle").textContent = p.type === "password" ? "Show" : "Hide";
+}
+async function doLogin(e){
+  e.preventDefault();
+  const email = document.getElementById("email"), password = document.getElementById("password");
+  let ok = true;
+  ok = fieldError(email, validEmail(email.value.trim()) ? "" : "Enter a valid email address.") && ok;
+  ok = fieldError(password, password.value.length >= 1 ? "" : "Enter your password.") && ok;
+  if(!ok) return false;
+  const btn = document.getElementById("loginBtn");
+  btn.disabled = true; btn.textContent = "Logging in…";
+  try{
+    const user = await login(email.value.trim().toLowerCase(), password.value);
+    toast(`Welcome back, ${user.name.split(" ")[0]}! 🌾`);
+    const next = new URLSearchParams(location.search).get("next");
+    setTimeout(() => location.href = next && /^[a-z]+\.html/.test(next) ? next : "dashboard.html", 600);
+  }catch(err){
+    toast(err.message, "error");
+    btn.disabled = false; btn.textContent = "Log In";
+  }
+  return false;
+}
+</script>
+</body>
+</html>

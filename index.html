@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgroMart — Bangladesh Farm Marketplace | Buy & Sell Crops, Produce, Inputs</title>
+<meta name="description" content="AgroMart connects farmers across Bangladesh directly with buyers. Live market prices, verified farm listings, seeds, equipment services and secure ordering.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>">
+</head>
+<body>
+<div class="ticker" id="ticker"></div>
+
+<section class="hero">
+  <img class="bg" src="images/247599.jpg" alt="Terraced rice fields in morning light">
+  <div class="veil"></div>
+  <div class="wrap">
+    <span class="badge">🌾 Harvest Season 2026 · Boro & Winter Vegetables Live</span>
+    <h1 style="margin-top:18px">From the farmer's field, <em>straight to your business.</em></h1>
+    <p>Buy paddy, vegetables, fruit, dairy and farm inputs directly from 48,000+ verified farmers and cooperatives across all 64 districts — at transparent farm-gate prices.</p>
+    <form class="hero-search" onsubmit="return heroSearch(event)">
+      <input id="heroQ" type="search" placeholder="Search paddy, tomatoes, mangoes, tractor service…" aria-label="Search listings">
+      <button class="btn amber" type="submit">Search Market</button>
+    </form>
+    <div class="hero-stats">
+      <div><b>48,200+</b><span>Verified farmers</span></div>
+      <div><b>1.9 lakh</b><span>Orders completed</span></div>
+      <div><b>64</b><span>Districts covered</span></div>
+      <div><b>4.8 ★</b><span>Buyer rating</span></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">Browse the Market</div>
+      <h2>Everything a farm buys and sells</h2>
+      <p>Fresh harvest lots, quality inputs and machinery services — graded honestly and priced at the farm gate.</p>
+    </div>
+    <div class="grid c3" id="catGrid"></div>
+  </div>
+</section>
+
+<section style="background:var(--surface2);padding:64px 0">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">Fresh This Week</div>
+      <h2>Featured harvest lots</h2>
+      <p>Hand-picked lots from top-rated farms, ready for dispatch. Prices update with the daily haat rates.</p>
+    </div>
+    <div class="grid c4" id="featuredGrid"></div>
+    <div style="text-align:center;margin-top:38px">
+      <a class="btn" href="marketplace.html">View All Listings →</a>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap split">
+    <img src="images/1093837.jpg" alt="Vegetable market stall with fresh produce">
+    <div>
+      <div class="eyebrow">Today's Haat Rates</div>
+      <h2 style="font-size:34px;margin-bottom:12px">Know the price before you commit to a truck</h2>
+      <p class="muted" style="margin-bottom:22px">Our field team records wholesale rates at 12 major haats every morning. Compare districts, watch the 7-day trend, and set alerts so you never sell below the market.</p>
+      <div class="table-card" style="margin-bottom:22px">
+        <table>
+          <thead><tr><th>Crop</th><th>Market</th><th>Today</th><th>Trend</th></tr></thead>
+          <tbody id="miniPrices"></tbody>
+        </table>
+      </div>
+      <a class="btn ghost" href="prices.html">See All Market Prices</a>
+    </div>
+  </div>
+</section>
+
+<section style="background:var(--surface2)">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">How AgroMart Works</div>
+      <h2>Three steps from field to buyer</h2>
+    </div>
+    <div class="grid c3">
+      <div class="card step"><div class="num">🌱</div><h3>1. Farmer lists the harvest</h3><p class="muted">Farmers and cooperatives post graded lots with photos, quantity and farm-gate price — free of charge, in under five minutes.</p></div>
+      <div class="card step"><div class="num">🤝</div><h3>2. Buyer orders & pays securely</h3><p class="muted">Buyers order in bulk, pay by bank transfer, mobile banking or cash on delivery, and track the lot from collection point to doorstep.</p></div>
+      <div class="card step"><div class="num">🚚</div><h3>3. AgroMart moves it</h3><p class="muted">Our logistics partners collect, grade-check and deliver within 24–72 hours anywhere in Bangladesh, with quality guaranteed on arrival.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">Farmer Spotlight</div>
+      <h2>The people behind your produce</h2>
+    </div>
+    <div class="grid c3" id="farmerGrid"></div>
+  </div>
+</section>
+
+<section style="background:var(--surface2)">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow">Trusted By Buyers</div>
+      <h2>Hotels, grocers and wholesalers buy here</h2>
+    </div>
+    <div class="grid c3" id="testiGrid"></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="cta-band">
+      <div>
+        <h2>Have a harvest to sell?</h2>
+        <p style="color:#e2efdb;max-width:520px">List your produce free and reach buyers in every district. Most lots receive their first order within 48 hours.</p>
+      </div>
+      <a class="btn amber" href="sell.html" style="font-size:17px;padding:15px 30px">Post a Listing — It's Free</a>
+    </div>
+  </div>
+</section>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+renderChrome("index.html");
+renderTicker(document.getElementById("ticker"));
+
+document.getElementById("catGrid").innerHTML = CATEGORIES.map(c => {
+  const n = allListings().filter(l => l.cat === c.id).length;
+  return `<a class="cat-card" href="marketplace.html?cat=${c.id}">
+    <img src="${c.img}" alt="${c.name}">
+    <div class="lbl">${c.icon} ${c.name}<div style="font-size:13px;font-weight:500;color:#d8e8cc">${n} live listings</div></div>
+  </a>`;
+}).join("");
+
+document.getElementById("featuredGrid").innerHTML =
+  [...allListings()].sort((a,b) => b.rating - a.rating || b.sold - a.sold).slice(0,8).map(listingCard).join("");
+
+document.getElementById("miniPrices").innerHTML = PRICES.slice(0,5).map(p => {
+  const prev = p.history[p.history.length-2];
+  const up = p.today >= prev;
+  return `<tr><td><b>${esc(p.crop)}</b></td><td>${esc(p.market)}</td>
+    <td><b>${taka(p.today)}</b>/${esc(p.unit)}</td>
+    <td class="${up ? "up" : "down"}">${up ? "▲" : "▼"} ${taka(Math.abs(p.today-prev))}</td></tr>`;
+}).join("");
+
+document.getElementById("farmerGrid").innerHTML = FARMERS.map(f => `
+  <article class="card farmer">
+    <img src="${f.img}" alt="${esc(f.farm)}">
+    <div class="bd">
+      <div class="meta"><span>📍 ${esc(f.district)}</span><span>Member since ${f.since}</span><span>${esc(f.sales)}</span></div>
+      <h3 style="margin-top:8px">${esc(f.name)}</h3>
+      <div class="muted" style="font-weight:600">${esc(f.farm)}</div>
+      <p class="quote">“${esc(f.quote)}”</p>
+      <a href="marketplace.html?q=${encodeURIComponent(f.farm)}">View this farm's listings →</a>
+    </div>
+  </article>`).join("");
+
+document.getElementById("testiGrid").innerHTML = TESTIMONIALS.map(t => `
+  <article class="card testi">
+    <div class="stars">${"★".repeat(t.stars)}${"☆".repeat(5-t.stars)}</div>
+    <p>“${esc(t.text)}”</p>
+    <b>${esc(t.name)}</b><div class="muted" style="font-size:14px">${esc(t.role)}</div>
+  </article>`).join("");
+
+function heroSearch(e){
+  e.preventDefault();
+  const q = document.getElementById("heroQ").value.trim();
+  location.href = "marketplace.html" + (q ? "?q=" + encodeURIComponent(q) : "");
+  return false;
+}
+</script>
+</body>
+</html>

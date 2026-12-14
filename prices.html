@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Market Prices — AgroMart | Daily Haat Rates Across Bangladesh</title>
+<meta name="description" content="Daily wholesale crop prices from 12 major haats in Bangladesh with 7-day trends and price alerts for farmers and buyers.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>">
+</head>
+<body>
+<div class="ticker" id="ticker"></div>
+<div class="wrap page-head">
+  <div class="eyebrow">Market Prices</div>
+  <h1>Today's haat rates</h1>
+  <p id="priceDate">Wholesale prices recorded this morning by AgroMart field officers at 12 major haats. Tap any crop to see its 7-day trend.</p>
+</div>
+
+<section style="padding-top:34px">
+  <div class="wrap">
+    <div class="filters">
+      <input class="grow" id="q" type="search" placeholder="🔍 Search crop or market…" aria-label="Search prices">
+      <select id="marketFilter" aria-label="Filter by market"><option value="">All markets</option></select>
+    </div>
+    <div class="table-card" style="margin-bottom:40px">
+      <table>
+        <thead><tr><th>Crop</th><th>Market</th><th>Unit</th><th>Yesterday</th><th>Today</th><th>Change</th><th>7-Day Trend</th><th></th></tr></thead>
+        <tbody id="priceBody"></tbody>
+      </table>
+    </div>
+
+    <div class="grid c2" style="align-items:start">
+      <div class="card" style="padding:28px">
+        <h2 style="font-size:24px;margin-bottom:6px" id="chartTitle">Price trend</h2>
+        <p class="muted" style="margin-bottom:18px" id="chartSub">Select a crop from the table to view its last 7 days.</p>
+        <canvas class="chart" id="chart" width="640" height="300"></canvas>
+        <div style="display:flex;gap:26px;margin-top:18px;flex-wrap:wrap" id="chartStats"></div>
+      </div>
+      <div class="card" style="padding:28px">
+        <h2 style="font-size:24px;margin-bottom:8px">🔔 Set a price alert</h2>
+        <p class="muted" style="margin-bottom:20px">Tell us your target price. When the haat rate crosses it, we notify you by SMS and in your AgroMart dashboard.</p>
+        <form onsubmit="return setAlert(event)">
+          <div class="field">
+            <label for="alertCrop">Crop</label>
+            <select id="alertCrop"></select>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="alertDir">Alert me when price goes</label>
+              <select id="alertDir"><option value="above">Above</option><option value="below">Below</option></select>
+            </div>
+            <div class="field">
+              <label for="alertPrice">Target price (৳)</label>
+              <input id="alertPrice" type="number" min="1" placeholder="e.g. 1200">
+              <p class="err"></p>
+            </div>
+          </div>
+          <button class="btn" type="submit">Create Alert</button>
+        </form>
+        <div id="myAlerts" style="margin-top:24px"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+renderChrome("prices.html");
+renderTicker(document.getElementById("ticker"));
+document.getElementById("priceDate").textContent =
+  "Wholesale prices recorded this morning (" + new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"}) +
+  ") by AgroMart field officers at 12 major haats. Tap any crop to see its 7-day trend.";
+
+const marketSel = document.getElementById("marketFilter");
+[...new Set(PRICES.map(p => p.market))].sort().forEach(m => {
+  const o = document.createElement("option"); o.value = m; o.textContent = m; marketSel.appendChild(o);
+});
+const alertCrop = document.getElementById("alertCrop");
+PRICES.forEach((p,i) => {
+  const o = document.createElement("option"); o.value = i;
+  o.textContent = `${p.crop} — ${p.market} (now ${taka(p.today)}/${p.unit})`;
+  alertCrop.appendChild(o);
+});
+
+function sparkline(history){
+  const min = Math.min(...history), max = Math.max(...history), range = (max - min) || 1;
+  const pts = history.map((v,i) => `${(i/(history.length-1))*76+2},${26 - ((v-min)/range)*22}`).join(" ");
+  const up = history[history.length-1] >= history[0];
+  return `<svg width="80" height="30" viewBox="0 0 80 30"><polyline points="${pts}" fill="none" stroke="${up ? "#2e7d46" : "#c0392b"}" stroke-width="2.5" stroke-linecap="round"/></svg>`;
+}
+function renderPrices(){
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const market = marketSel.value;
+  const rows = PRICES.map((p,i) => ({...p, i})).filter(p =>
+    (!market || p.market === market) &&
+    (!q || (p.crop + " " + p.market).toLowerCase().includes(q)));
+  document.getElementById("priceBody").innerHTML = rows.length ? rows.map(p => {
+    const prev = p.history[p.history.length-2];
+    const diff = p.today - prev, pct = (diff/prev*100).toFixed(1);
+    return `<tr>
+      <td><b>${esc(p.crop)}</b></td><td>${esc(p.market)}</td><td>${esc(p.unit)}</td>
+      <td>${taka(prev)}</td><td><b>${taka(p.today)}</b></td>
+      <td class="${diff >= 0 ? "up" : "down"}"><b>${diff >= 0 ? "▲" : "▼"} ${taka(Math.abs(diff))} (${Math.abs(pct)}%)</b></td>
+      <td>${sparkline(p.history)}</td>
+      <td><button class="btn ghost small" onclick="drawChart(${p.i})">Trend</button></td>
+    </tr>`;
+  }).join("") : `<tr><td colspan="8" style="text-align:center;padding:36px" class="muted">No crops match your search.</td></tr>`;
+}
+document.getElementById("q").addEventListener("input", renderPrices);
+marketSel.addEventListener("input", renderPrices);
+renderPrices();
+
+function drawChart(i){
+  const p = PRICES[i];
+  document.getElementById("chartTitle").textContent = p.crop + " — " + p.market;
+  document.getElementById("chartSub").textContent = `Wholesale price per ${p.unit}, last 7 days.`;
+  const days = [...Array(7)].map((_,k) => {
+    const d = new Date(); d.setDate(d.getDate() - (6-k));
+    return d.toLocaleDateString("en-GB",{weekday:"short"});
+  });
+  const canvas = document.getElementById("chart");
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height, pad = 46;
+  const min = Math.min(...p.history), max = Math.max(...p.history);
+  const lo = min - (max-min)*0.25 - 1, hi = max + (max-min)*0.25 + 1;
+  const x = k => pad + k * (W - pad*1.4) / 6;
+  const y = v => H - 38 - (v - lo) / (hi - lo) * (H - 76);
+  const dark = document.documentElement.dataset.theme === "dark";
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle = dark ? "#2e3a2a" : "#e3dcc6"; ctx.lineWidth = 1;
+  ctx.fillStyle = dark ? "#a9b8a0" : "#5d6b58"; ctx.font = "13px sans-serif";
+  for(let g=0; g<4; g++){
+    const v = lo + (hi-lo) * g/3, yy = y(v);
+    ctx.beginPath(); ctx.moveTo(pad, yy); ctx.lineTo(W-16, yy); ctx.stroke();
+    ctx.fillText("৳" + Math.round(v).toLocaleString(), 2, yy + 4);
+  }
+  ctx.beginPath();
+  p.history.forEach((v,k) => k ? ctx.lineTo(x(k), y(v)) : ctx.moveTo(x(k), y(v)));
+  ctx.strokeStyle = "#2e7d46"; ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.stroke();
+  ctx.lineTo(x(6), H-38); ctx.lineTo(x(0), H-38); ctx.closePath();
+  ctx.fillStyle = "rgba(67,163,95,.16)"; ctx.fill();
+  p.history.forEach((v,k) => {
+    ctx.beginPath(); ctx.arc(x(k), y(v), 5, 0, Math.PI*2);
+    ctx.fillStyle = "#e8a33d"; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = dark ? "#a9b8a0" : "#5d6b58";
+    ctx.fillText(days[k], x(k)-13, H-14);
+  });
+  const change = ((p.today - p.history[0]) / p.history[0] * 100).toFixed(1);
+  document.getElementById("chartStats").innerHTML = `
+    <div><small class="muted">TODAY</small><div style="font-size:22px;font-weight:800">${taka(p.today)}</div></div>
+    <div><small class="muted">7-DAY HIGH</small><div style="font-size:22px;font-weight:800">${taka(max)}</div></div>
+    <div><small class="muted">7-DAY LOW</small><div style="font-size:22px;font-weight:800">${taka(min)}</div></div>
+    <div><small class="muted">WEEK CHANGE</small><div style="font-size:22px;font-weight:800" class="${change >= 0 ? "up" : "down"}">${change >= 0 ? "+" : ""}${change}%</div></div>`;
+}
+drawChart(0);
+
+function renderAlerts(){
+  const alerts = store.get("priceAlerts", []);
+  document.getElementById("myAlerts").innerHTML = alerts.length
+    ? "<h3 style='margin-bottom:12px;font-size:18px'>Your active alerts</h3>" + alerts.map((a,i) =>
+      `<div style="display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)">
+        <span>🔔 <b>${esc(a.crop)}</b> (${esc(a.market)}) ${a.dir} <b>${taka(a.price)}</b></span>
+        <button class="btn ghost small" onclick="removeAlert(${i})">Remove</button>
+      </div>`).join("")
+    : `<p class="muted">You have no price alerts yet.</p>`;
+}
+function removeAlert(i){
+  const alerts = store.get("priceAlerts", []); alerts.splice(i,1);
+  store.set("priceAlerts", alerts); renderAlerts(); toast("Price alert removed.");
+}
+function setAlert(e){
+  e.preventDefault();
+  const priceInput = document.getElementById("alertPrice");
+  const price = Number(priceInput.value);
+  if(!price || price <= 0){ fieldError(priceInput, "Enter a target price above ৳0."); return false; }
+  fieldError(priceInput, "");
+  if(!requireLogin("prices.html")) return false;
+  const p = PRICES[Number(alertCrop.value)];
+  const alerts = store.get("priceAlerts", []);
+  alerts.push({ crop: p.crop, market: p.market, dir: document.getElementById("alertDir").value, price, at: new Date().toISOString() });
+  store.set("priceAlerts", alerts);
+  priceInput.value = ""; renderAlerts();
+  toast(`Alert set: we'll notify you when ${p.crop} goes ${document.getElementById("alertDir").value} ${taka(price)}. 🔔`);
+  return false;
+}
+renderAlerts();
+</script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Create Your Account — AgroMart</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>">
+</head>
+<body>
+<div class="wrap auth-wrap" style="max-width:560px">
+  <div class="card auth-card">
+    <div style="font-size:42px;margin-bottom:8px">🌱</div>
+    <h1>Join AgroMart</h1>
+    <p class="muted" style="margin-bottom:26px">Free forever for farmers and buyers. Trade across all 64 districts from day one.</p>
+    <form onsubmit="return doSignup(event)" novalidate>
+      <div class="field">
+        <label>I am joining as a…</label>
+        <div style="display:flex;gap:10px" id="rolePick">
+          <button type="button" class="chip active" data-role="Farmer / Seller" onclick="pickRole(this)" style="flex:1;padding:13px">🌾 Farmer / Seller</button>
+          <button type="button" class="chip" data-role="Buyer / Business" onclick="pickRole(this)" style="flex:1;padding:13px">🧺 Buyer / Business</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="name">Full name</label>
+        <input id="name" placeholder="e.g. Abdul Karim Sarker" autocomplete="name">
+        <p class="err"></p>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="email">Email address</label>
+          <input id="email" type="email" placeholder="you@example.com" autocomplete="email">
+          <p class="err"></p>
+        </div>
+        <div class="field">
+          <label for="phone">Mobile number</label>
+          <input id="phone" placeholder="01XXXXXXXXX" autocomplete="tel">
+          <p class="err"></p>
+        </div>
+      </div>
+      <div class="field">
+        <label for="district">Your district</label>
+        <select id="district"></select>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" type="password" placeholder="At least 8 characters" autocomplete="new-password" oninput="pwStrength()">
+          <p class="err"></p>
+          <div style="height:6px;background:var(--surface2);border-radius:99px;margin-top:8px;overflow:hidden">
+            <div id="pwBar" style="height:100%;width:0;background:var(--red);transition:.3s"></div>
+          </div>
+          <small class="muted" id="pwHint"></small>
+        </div>
+        <div class="field">
+          <label for="confirm">Confirm password</label>
+          <input id="confirm" type="password" placeholder="Repeat password" autocomplete="new-password">
+          <p class="err"></p>
+        </div>
+      </div>
+      <label style="display:flex;gap:10px;align-items:flex-start;margin-bottom:20px;font-weight:500">
+        <input type="checkbox" id="agree" style="width:auto;margin-top:4px">
+        <span>I agree to AgroMart's <a href="faq.html">trading rules</a> — honest grading, fair prices, and payment through AgroMart for buyer protection.</span>
+      </label>
+      <button class="btn" type="submit" style="width:100%;justify-content:center;padding:14px" id="signupBtn">Create My Free Account</button>
+    </form>
+    <p class="muted" style="text-align:center;margin-top:22px">Already have an account? <a href="login.html"><b>Log in</b></a></p>
+  </div>
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+renderChrome("signup.html");
+if(currentUser()) location.href = "dashboard.html";
+document.getElementById("district").innerHTML = DISTRICTS.map(d => `<option>${d}</option>`).join("");
+let role = "Farmer / Seller";
+function pickRole(btn){
+  role = btn.dataset.role;
+  document.querySelectorAll("#rolePick .chip").forEach(c => c.classList.toggle("active", c === btn));
+}
+function pwStrength(){
+  const v = document.getElementById("password").value;
+  let score = 0;
+  if(v.length >= 8) score++;
+  if(/[A-Z]/.test(v) && /[a-z]/.test(v)) score++;
+  if(/\d/.test(v)) score++;
+  if(/[^A-Za-z0-9]/.test(v)) score++;
+  const bar = document.getElementById("pwBar"), hint = document.getElementById("pwHint");
+  const labels = ["Too weak", "Weak", "Good", "Strong", "Excellent"];
+  const colors = ["var(--red)", "var(--red)", "var(--amber)", "var(--leaf2)", "var(--leaf)"];
+  bar.style.width = (score * 25) + "%"; bar.style.background = colors[score];
+  hint.textContent = v ? "Password strength: " + labels[score] : "";
+  return score;
+}
+async function doSignup(e){
+  e.preventDefault();
+  const v = id => document.getElementById(id);
+  let ok = true;
+  ok = fieldError(v("name"), v("name").value.trim().length >= 3 ? "" : "Please enter your full name.") && ok;
+  ok = fieldError(v("email"), validEmail(v("email").value.trim()) ? "" : "Enter a valid email address.") && ok;
+  ok = fieldError(v("phone"), validPhone(v("phone").value) ? "" : "Enter a valid Bangladeshi mobile number (01XXXXXXXXX).") && ok;
+  ok = fieldError(v("password"), v("password").value.length >= 8 ? "" : "Password must be at least 8 characters.") && ok;
+  ok = fieldError(v("confirm"), v("confirm").value === v("password").value ? "" : "Passwords do not match.") && ok;
+  if(!v("agree").checked){ toast("Please accept the trading rules to continue.", "error"); ok = false; }
+  if(!ok) return false;
+  const btn = document.getElementById("signupBtn");
+  btn.disabled = true; btn.textContent = "Creating your account…";
+  try{
+    const user = await signup(v("name").value.trim(), v("email").value.trim().toLowerCase(),
+      v("phone").value.trim(), v("district").value, role, v("password").value);
+    showModal(`
+      <div style="text-align:center">
+        <div style="font-size:54px;margin-bottom:10px">🎉</div>
+        <h2>Welcome to AgroMart, ${esc(user.name.split(" ")[0])}!</h2>
+        <p class="muted" style="margin-bottom:22px">Your ${esc(user.role)} account is ready. ${user.role.startsWith("Farmer")
+          ? "Post your first harvest listing and reach buyers in every district."
+          : "Browse live harvest lots and set price alerts for the crops you buy."}</p>
+        <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+          <a class="btn" href="${user.role.startsWith("Farmer") ? "sell.html" : "marketplace.html"}">${user.role.startsWith("Farmer") ? "Post a Listing" : "Browse Marketplace"}</a>
+          <a class="btn ghost" href="dashboard.html">My Dashboard</a>
+        </div>
+      </div>`);
+  }catch(err){
+    toast(err.message, "error");
+    btn.disabled = false; btn.textContent = "Create My Free Account";
+  }
+  return false;
+}
+</script>
+</body>
+</html>

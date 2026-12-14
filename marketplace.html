@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marketplace — AgroMart | Farm Produce, Inputs & Services</title>
+<meta name="description" content="Browse live farm listings across Bangladesh: vegetables, rice and grains, fruit, dairy, seeds, inputs and machinery services with farm-gate prices.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>">
+</head>
+<body>
+<div class="wrap page-head">
+  <div class="eyebrow">Marketplace</div>
+  <h1>Live farm listings</h1>
+  <p>Every lot is graded, priced at the farm gate and ready for dispatch. Filter by category or district, or search for a crop, farm or seller.</p>
+</div>
+
+<section style="padding-top:34px">
+  <div class="wrap">
+    <div class="filters">
+      <input class="grow" id="q" type="search" placeholder="🔍 Search crops, farms, sellers…" aria-label="Search listings">
+      <select id="district" aria-label="Filter by district"><option value="">All districts</option></select>
+      <select id="sort" aria-label="Sort listings">
+        <option value="popular">Most popular</option>
+        <option value="price-low">Price: low to high</option>
+        <option value="price-high">Price: high to low</option>
+        <option value="rating">Highest rated</option>
+        <option value="newest">Newest first</option>
+      </select>
+      <label style="display:flex;align-items:center;gap:8px;margin:0;font-weight:600">
+        <input type="checkbox" id="organicOnly" style="width:auto"> Organic only
+      </label>
+    </div>
+    <div class="filters" id="catChips" style="margin-bottom:14px"></div>
+    <p class="muted" id="resultCount" style="margin-bottom:20px"></p>
+    <div class="grid c4" id="grid"></div>
+    <div class="card empty" id="emptyState" style="display:none">
+      <div class="big">🌾</div>
+      <h3 style="margin-bottom:8px">No listings match your search</h3>
+      <p>Try a different crop or district — new harvest lots are added every morning.</p>
+      <button class="btn ghost small" style="margin-top:18px" onclick="resetFilters()">Clear all filters</button>
+    </div>
+  </div>
+</section>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+renderChrome("marketplace.html");
+const params = new URLSearchParams(location.search);
+let activeCat = params.get("cat") || "all";
+const qInput = document.getElementById("q");
+qInput.value = params.get("q") || "";
+
+const districtSel = document.getElementById("district");
+[...new Set(allListings().map(l => l.district))].sort().forEach(d => {
+  const o = document.createElement("option"); o.value = d; o.textContent = d; districtSel.appendChild(o);
+});
+
+function renderChips(){
+  const chips = [{id:"all",name:"All Categories",icon:"🧺"}, ...CATEGORIES];
+  document.getElementById("catChips").innerHTML = chips.map(c =>
+    `<button class="chip ${activeCat===c.id?"active":""}" onclick="setCat('${c.id}')">${c.icon} ${c.name}</button>`).join("");
+}
+function setCat(id){ activeCat = id; renderChips(); render(); }
+function resetFilters(){
+  activeCat = "all"; qInput.value = ""; districtSel.value = "";
+  document.getElementById("organicOnly").checked = false;
+  document.getElementById("sort").value = "popular";
+  renderChips(); render();
+}
+function render(){
+  const q = qInput.value.trim().toLowerCase();
+  const district = districtSel.value;
+  const organic = document.getElementById("organicOnly").checked;
+  const sort = document.getElementById("sort").value;
+  let list = allListings().filter(l =>
+    (activeCat === "all" || l.cat === activeCat) &&
+    (!district || l.district === district) &&
+    (!organic || l.organic) &&
+    (!q || (l.title + " " + l.farm + " " + l.seller + " " + l.district + " " + catName(l.cat)).toLowerCase().includes(q))
+  );
+  if(sort === "price-low") list.sort((a,b) => a.price - b.price);
+  else if(sort === "price-high") list.sort((a,b) => b.price - a.price);
+  else if(sort === "rating") list.sort((a,b) => b.rating - a.rating);
+  else if(sort === "newest") list.reverse();
+  else list.sort((a,b) => b.sold - a.sold);
+
+  document.getElementById("resultCount").textContent =
+    list.length + (list.length === 1 ? " listing" : " listings") + " available" +
+    (activeCat !== "all" ? " in " + catName(activeCat) : "") +
+    (district ? " · " + district : "");
+  document.getElementById("grid").innerHTML = list.map(listingCard).join("");
+  document.getElementById("emptyState").style.display = list.length ? "none" : "block";
+  document.getElementById("grid").style.display = list.length ? "grid" : "none";
+}
+[qInput, districtSel, document.getElementById("sort"), document.getElementById("organicOnly")]
+  .forEach(el => el.addEventListener("input", render));
+renderChips(); render();
+</script>
+</body>
+</html>
